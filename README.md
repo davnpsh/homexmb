@@ -15,7 +15,7 @@ Optional: Drop a firmware 4.93 `lines.qrc` into `public/assets/wave/` (getting t
 
 ## Configuration
 
-See [config.example.toml](./config.example.toml). Copy it to `config/config.toml` and edit. One category with one service:
+See [config.example.toml](./config.example.toml) and the full [documentation](./DOCS.md). Copy it to `config/config.toml` and edit. One category with one service:
 
 ```toml
 title = "My Home Lab"
@@ -29,8 +29,6 @@ title = "My Home Lab"
 		icon = "plex"
 		description = "Media server"
 ```
-
-Categories get a PS3 system icon automatically, matched by name: media/video/movie/tv, music/audio, photo/image, game/play, network/vpn/dns, home/iot, monitor/metrics, secur/auth, dev/code/git, stor/file/backup, productiv/doc/wiki, friend/social. Anything else gets the system-settings icon; a category's `icon` overrides the match.
 
 ## Development
 
