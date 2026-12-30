@@ -1,5 +1,5 @@
 import { Application, Router } from "@oak/oak";
-import { parse } from "@std/yaml";
+import { parse } from "@std/toml";
 
 interface Service {
   name: string;
@@ -10,6 +10,7 @@ interface Service {
 
 interface Category {
   name: string;
+  icon?: string;
   services: Service[];
 }
 
@@ -18,10 +19,65 @@ interface Config {
   categories: Category[];
 }
 
-const YAML_PATH = Deno.env.get("CONFIG_PATH") ?? "config/config.yaml";
+const TOML_PATH = Deno.env.get("CONFIG_PATH") ?? "config/config.toml";
+const PUBLIC_DIR = "public";
+
+// Simple Icons SVG proxy: serving them from our own origin lets MaXMB's icon
+// shader read them into a canvas without CORS tainting, and avoids a burst of
+// cross-origin requests from the browser on first load.
+const iconCache = new Map<string, string>();
+
+async function simpleIcon(slug: string): Promise<string | null> {
+  const cached = iconCache.get(slug);
+  if (cached !== undefined) return cached;
+  try {
+    const res = await fetch(`https://cdn.simpleicons.org/${slug}/ffffff`);
+    if (!res.ok) return null;
+    const svg = await res.text();
+    if (iconCache.size > 500) iconCache.clear();
+    iconCache.set(slug, svg);
+    return svg;
+  } catch {
+    return null;
+  }
+}
+
+// Warm the Simple Icons cache for the slugs a config uses, so the browser's
+// first fetch of each logo is answered from memory instead of the CDN — a
+// cold CDN fetch per icon is what made the first page load show icons
+// "loading".
+function warmIcons(config: Config): Promise<unknown> {
+  const slugs = new Set<string>();
+  for (const c of config.categories || []) {
+    for (const s of c.services || []) {
+      if (s.icon) slugs.add(String(s.icon).toLowerCase());
+    }
+  }
+  return Promise.all([...slugs].map((slug) => simpleIcon(slug)));
+}
+
+const MIME: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".gif": "image/gif",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".ogg": "audio/ogg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ttf": "font/ttf",
+  ".wav": "audio/wav",
+  ".webm": "video/webm",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
 
 async function loadConfig(): Promise<{ config: Config; path: string }> {
-  const candidates = [YAML_PATH, "config.example.yaml"];
+  const candidates = [TOML_PATH, "config.example.toml"];
   for (const path of candidates) {
     try {
       const raw = await Deno.readTextFile(path);
@@ -34,7 +90,7 @@ async function loadConfig(): Promise<{ config: Config; path: string }> {
       // try the next candidate
     }
   }
-  return { config: { title: "Services", categories: [] }, path: YAML_PATH };
+  return { config: { title: "Services", categories: [] }, path: TOML_PATH };
 }
 
 function escapeHtml(value: string): string {
@@ -46,93 +102,96 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function serviceCard(service: Service, category: string): string {
-  const initial = escapeHtml(service.name.charAt(0).toUpperCase() || "?");
-  const avatar = service.icon
-    ? `<img data-icon="${escapeHtml(service.icon)}" src="https://cdn.simpleicons.org/${escapeHtml(service.icon)}" alt="${escapeHtml(service.name)}" class="card-icon" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'avatar-fallback',textContent:'${initial}'}))">`
-    : `<div class="avatar-fallback">${initial}</div>`;
-
-  const description = service.description
-    ? `<div class="card-desc">${escapeHtml(service.description)}</div>`
-    : "";
-
-  return `<a href="${escapeHtml(service.url)}" target="_blank" rel="noopener noreferrer" class="service-card" data-name="${escapeHtml(service.name.toLowerCase())}" data-category="${escapeHtml(category.toLowerCase())}">
-      ${avatar}
-      <div class="card-body">
-        <div class="card-name">${escapeHtml(service.name)}</div>
-        ${description}
-      </div>
-    </a>`;
-}
-
-function renderServices(config: Config, configPath: string): string {
-  if (config.categories.length === 0) {
-    return `<p class="empty">No services configured. Edit <code>${escapeHtml(configPath)}</code>.</p>`;
-  }
-
-  const sections = config.categories.map((category) => {
-    const cards = category.services.map((s) => serviceCard(s, category.name)).join("");
-    return `<section class="category" data-category="${escapeHtml(category.name.toLowerCase())}">
-      <h2 class="category-title">${escapeHtml(category.name)}</h2>
-      <div class="service-list">${cards}</div>
-    </section>`;
-  });
-
-  return `<div class="categories">${sections.join("")}</div>`;
+// JSON embedded in an HTML <script> must not be able to close the tag.
+function safeJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 const router = new Router();
 
 router.get("/", async (ctx) => {
   const { config } = await loadConfig();
+  // Keep the icon cache warm for whatever the config now points at (a no-op
+  // for slugs that are already cached).
+  void warmIcons(config);
   const title = escapeHtml(config.title ?? "Services");
-  let html = await Deno.readTextFile("public/index.html");
-  html = html.replaceAll("{{TITLE}}", title);
-  ctx.response.type = "text/html";
-  ctx.response.body = html;
+  const html = await Deno.readTextFile(`${PUBLIC_DIR}/index.html`);
+  const injected =
+    `<script>window.__dashboardConfig = ${safeJson(config)};</script>`;
+  ctx.response.type = "text/html; charset=utf-8";
+  ctx.response.body = html
+    .replaceAll("{{TITLE}}", title)
+    .replace("<!-- {{CONFIG}} -->", injected);
 });
 
-router.get("/app.js", async (ctx) => {
-  ctx.response.type = "application/javascript";
-  ctx.response.body = await Deno.readTextFile("public/app.js");
+router.get("/services.json", async (ctx) => {
+  const { config } = await loadConfig();
+  ctx.response.type = "application/json; charset=utf-8";
+  ctx.response.body = config;
 });
 
-router.get("/styles.css", async (ctx) => {
-  ctx.response.type = "text/css";
-  ctx.response.body = await Deno.readTextFile("public/styles.css");
-});
-
-router.get("/favicon.svg", async (ctx) => {
-  ctx.response.type = "image/svg+xml";
-  ctx.response.body = await Deno.readTextFile("public/favicon.svg");
-});
-
-router.get("/vendor/:file", async (ctx) => {
-  const file = ctx.params.file ?? "";
-  if (!/^[\w.\-]+$/.test(file)) {
+router.get("/icons/:file", async (ctx) => {
+  const match = /^([a-z0-9-]+)\.svg$/i.exec(ctx.params.file ?? "");
+  if (!match) {
     ctx.response.status = 400;
     return;
   }
-  try {
-    ctx.response.type = "application/javascript";
-    ctx.response.body = await Deno.readTextFile(`public/vendor/${file}`);
-  } catch {
-    ctx.response.status = 404;
+  const svg = await simpleIcon(match[1].toLowerCase());
+  if (svg === null) {
+    // Unknown Simple Icons slug: fall back to the PS3 info icon.
+    ctx.response.type = "image/png";
+    ctx.response.body = await Deno.readFile(`${PUBLIC_DIR}/assets/icons/system/tex_info.png`);
+    return;
   }
+  ctx.response.headers.set("cache-control", "public, max-age=86400");
+  ctx.response.type = "image/svg+xml; charset=utf-8";
+  ctx.response.body = svg;
 });
 
-router.get("/services", async (ctx) => {
-  const { config, path } = await loadConfig();
-  const title = escapeHtml(config.title ?? "Services");
-  ctx.response.type = "text/html";
-  ctx.response.body =
-    renderServices(config, path) +
-    `<h1 id="page-title" hx-swap-oob="true" class="title">${title}</h1>`;
+// Serve the MaXMB-derived static frontend from public/.
+router.get("/(.*)", async (ctx) => {
+  const pathname = ctx.request.url.pathname;
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 0 || segments.some((s) => s === "." || s === "..")) {
+    ctx.response.status = 400;
+    return;
+  }
+  const file = `${PUBLIC_DIR}/${segments.join("/")}`;
+  const ext = segments[segments.length - 1].includes(".")
+    ? "." + segments[segments.length - 1].split(".").pop()!.toLowerCase()
+    : "";
+  try {
+    const data = await Deno.readFile(file);
+    ctx.response.type = MIME[ext] ?? "application/octet-stream";
+    ctx.response.headers.set("cache-control", "no-cache");
+    ctx.response.body = data;
+  } catch {
+    ctx.response.status = 404;
+    ctx.response.body = "Not found";
+  }
 });
 
 const app = new Application();
 app.use(router.routes());
 app.use(router.allowedMethods());
+
+// Warm the icon cache from the active config before serving, so the very
+// first page load is answered from memory. Bounded, so an unreachable CDN
+// can't hold the server back.
+try {
+  const { config } = await loadConfig();
+  await Promise.race([
+    warmIcons(config),
+    new Promise((resolve) => setTimeout(resolve, 4000)),
+  ]);
+} catch {
+  // serve anyway
+}
 
 const port = Number(Deno.env.get("PORT") ?? 8000);
 console.log(`Service dashboard listening on http://localhost:${port}`);

@@ -19,11 +19,11 @@ WORKDIR /app
 
 COPY --from=builder /app/dashboard /app/dashboard
 COPY public ./public
-COPY config.example.yaml ./config.example.yaml
+COPY config.example.toml ./config.example.toml
 
 # Minimal default config
 RUN mkdir -p /app/config \
- && printf 'title: Dashboard\ncategories: []\n' > /app/config/config.yaml
+ && printf 'title = "Dashboard"\n' > /app/config/config.toml
 
 ENV PORT=8000
 EXPOSE 8000

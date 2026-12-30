@@ -6,4 +6,9 @@ services:
       - "8000:8000"
     volumes:
       - ./config:/app/config:ro
+      # The console's wave file (Sony firmware — never in the image): drop a
+      # firmware 4.93 lines.qrc into ./public/assets/wave/ on the host and the
+      # container serves it, switching the background to the Original wave.
+      # Without it the dashboard falls back to the procedural wave.
+      - ./public/assets/wave:/app/public/assets/wave:ro
     restart: unless-stopped

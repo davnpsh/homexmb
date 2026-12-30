@@ -1,0 +1,9 @@
+{
+  "sounds": {
+    "cursor_up": "cursor.ogg",
+    "cursor_down": "cursor.ogg",
+    "enter": "enter.ogg",
+    "back": "back.ogg",
+    "error": "back.ogg"
+  }
+}

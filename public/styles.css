@@ -1,223 +1,653 @@
+/* MaXMB's PS3 XMB look: fonts and tokens, info box, the XMB cross and its icons, marquee and glass icon shading. */
+/* ---------- fonts & tokens ---------- */
+/* The font's vertical metrics are pinned (its hhea values) so text sits at the
+   same height on Windows (which otherwise uses the much taller "win" metrics)
+   as in the reference measurements. */
+@font-face { font-family: "Rodin"; src: url("./assets/fonts/rodin.ttf") format("truetype"); font-display: swap;
+  ascent-override: 78%; descent-override: 19.3%; line-gap-override: 6.2%; }
 :root {
-  --bg: #f8fafc;
-  --text: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --card-bg: #ffffff;
-  --card-border: #e2e8f0;
-  --card-border-hover: #cbd5e1;
-  --btn-bg: #ffffff;
-  --btn-border: #e2e8f0;
-  --btn-hover: #f1f5f9;
-  --avatar-bg: #e2e8f0;
-  --avatar-text: #334155;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-hover: 0 4px 6px rgba(0, 0, 0, 0.08);
-  --footer-bg: #e2e8f0;
+  --icon-color: #ffffff;
+  --ui-font: "Rodin", "Segoe UI", system-ui, sans-serif;
+  --text: #f4f4f4;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #05070c; }
+body { font-family: var(--ui-font); color: var(--text); user-select: none; -webkit-user-select: none;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.55); } /* subtle legibility shadow on TEXT only */
+img { -webkit-user-drag: none; }
+/* fields and buttons take the font in use too */
+button, input, textarea, select { font-family: var(--ui-font); }
+/* passwords always stay as dots: no "show password" eye (WebView2 / Edge adds one) */
+input::-ms-reveal, input::-ms-clear { display: none !important; }
+
+#wave { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+/* real-style WebGL wave: fills the screen behind the cross (the only wave style) */
+.wavegl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; display: none; }
+.wavegl.show { display: block; }
+/* optional theme wallpaper image, behind the (transparent-in-wallpaper-mode) wave */
+/* the background is always shown whole (no cropping, no stretching) */
+/* a PS3 theme's background, under the user's own background picture */
+.p3tbg { position: fixed; inset: 0; z-index: 0; background: #000; display: none; pointer-events: none; }
+.p3tbg.show { display: block; }
+/* a theme's overlay alone (Theme Background off): see-through, over your own background and the waves */
+.p3tbg.ovonly { background: transparent; z-index: 2; }
+.p3tbg > .p3t-still, .p3tbg > .p3t-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s; }
+.p3tbg > .p3t-canvas { opacity: 0; }
+.p3tbg > .p3t-canvas.ready { opacity: 1; }
+.p3tbg > .p3t-still.hid { opacity: 0; }
+.wallpaper { position: fixed; inset: 0; z-index: 0; background: transparent; display: none; }
+/* black (behind a picture that doesn't fill the screen) only once the picture is there */
+.wallpaper.ready { background: #000; }
+.wallpaper.show { display: block; }
+/* the Music Player's Visualizer Wave: only the wave's own background, wave and sparkles behind it */
+body.mpvis #wallpaper, body.mpvis #overlay, body.mpvis #p3tbg, body.mpvis #p3tov, body.mpvis #bgtint { visibility: hidden; }
+.bgtint { position: fixed; inset: 0; z-index: 0; display: none; pointer-events: none; }
+.bgtint.show { display: block; }
+.overlaylayer { position: fixed; inset: 0; z-index: 0; display: none; pointer-events: none; }
+.overlaylayer.show { display: block; }
+.wallpaper > img, .wallpaper > video, .overlaylayer > img, .overlaylayer > video, .overlaylayer > canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* ---------- top-right info area: fixed white-outline box, date/time and analog clock ---------- */
+.infobox {
+  position: fixed; top: 6.85vh; right: 0; z-index: 40;
+  display: flex; align-items: center; color: var(--text);
+}
+/* the rectangle, measured from real 1920x1080 XMB captures: x 1329 → screen
+   edge, y 74 → 132, open on the right. Its edge is a thin bright hairline with
+   a soft bevel glow fading ~6px INWARD (no outer glow), a barely-there dark
+   fill, and very slightly rounded left corners. The date+time+clock group sits
+   at a fixed distance from the right edge (clock ends at x 1805). */
+.ib-box {
+  position: relative;
+  display: flex; align-items: center; gap: 1.2vw;
+  width: 30.78vw; height: 5.37vh; box-sizing: border-box;
+  padding: 0 5.885vw 0 0.6vw;
+  border: 1px solid rgba(255,255,255,0.36);
+  border-right: none; border-radius: 0.37vh 0 0 0.37vh;
+  background: rgba(0,0,0,0.035);
+  box-shadow: inset 1px 1px 5px rgba(255,255,255,0.22), inset 1px -1px 5px rgba(255,255,255,0.22);
+}
+/* date + time + clock: right-aligned (clock ends at x 1805) and vertically
+   centred on the box (text x-height centre y 104, clock centre y 103) */
+.ib-dt { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6vw; min-width: 9.2vw; margin-left: auto;
+  line-height: 1; transform: translateY(0.33vh); }
+.ib-date, .ib-time { font-size: 2.27vh; line-height: 1; }
+/* the date and time: the system's text shadow (the
+   notifications' one), down and to the right, as the captures (60C07EB1,
+   BF84E470, B6D6E61C: darkest 2-4 px right and 2-4 px under the letters) */
+/* (fitted to XMB reference 1 pixel by pixel, over the same colour: how dark the
+   shadow is at each distance right of and under the letters -- 5 px right, 4 px down
+   on a 1080-line screen, little blur) */
+.ib-date, .ib-time { filter: drop-shadow(0.463vh 0.370vh 0.185vh rgba(0,0,0,0.45)); }
+/* the clock: its face darkened (clock.js), and the ring and hands' shadow down
+   and to the right (just outside the ring's lower right: about half as dark) */
+.ib-clock { color: #f4f4f4; width: 3.05vh; height: 3.05vh; flex: 0 0 auto; margin-left: -0.52vw;
+  /* (fitted to XMB reference 1 the same way: 3.5 px right, 2 px down) */
+  filter: drop-shadow(0.324vh 0.185vh 0.185vh rgba(0,0,0,0.8)); }
+/* (Theme Settings > Text and Color > Date and Time Shadows / Clock Shadow: Off) */
+/* (the text's own light shadow too, that every text has: none left at all) */
+/* (the clock's shadow: the one cast down and right, and the one its ring casts in on its face) */
+:root.clk-noshadow .ib-clock { filter: none; }
+:root.clk-noshadow .ib-clock .ib-face { display: none; }
+
+/* ---------- XMB cross ---------- */
+.xmb { position: fixed; inset: 0; z-index: 10; opacity: 0; pointer-events: none; transition: opacity 0.5s ease, transform .22s ease; }
+.xmb.show { opacity: 1; pointer-events: auto; }
+
+.bg-layer { position: absolute; inset: 0; background-size: cover; background-position: center;
+  opacity: 0; transition: opacity 0.7s ease, transform .22s ease; z-index: -1; }
+.bg-layer.show { opacity: 1; }
+
+/* the cross (categories, items, detail, anchor): positions come from the
+   JS layout, matched to a real 1920x1080 XMB capture; no extra vertical shift. */
+.cat-row, .item-col { position: absolute; inset: 0; pointer-events: none; }
+/* the detail block is anchored on the TITLE line: its centre sits on the icon
+   centre and the description / extra lines flow downward. */
+.cat, .item { pointer-events: auto; }
+.cat-row.dim .cat { opacity: 0.18 !important; }
+
+/* white tintable icons: semi-transparent like the real XMB, NO drop shadow. */
+.sysicon {
+  display: block; width: 13.82vh; height: 13.82vh;
+  /* soft PS3 gloss (matches the real reference): a bright specular top that
+     fades to the base by the midline, then a flat base with only a whisper of
+     shadow at the very bottom: no metallic reflection cut, minimal black. */
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--icon-color) 80%, #fff) 0%,
+    color-mix(in srgb, var(--icon-color) 96%, #fff) 12%,
+    var(--icon-color) 28%,
+    color-mix(in srgb, var(--icon-color) 82%, #000) 47%,
+    color-mix(in srgb, var(--icon-color) 96%, #fff) 55%,
+    var(--icon-color) 62%,
+    color-mix(in srgb, var(--icon-color) 83%, #000) 100%);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+  transition: width .24s ease, height .24s ease;
+}
+/* Icon Style "Flat": the plain icon in the Icon Color, no shading at all */
+/* (pictures shown as they are (a theme's icons in their own colours without
+   its Icon Style, custom section pictures) aren't filled: they'd become squares) */
+/* (.custwrap too: a custom section picture with its Icon Effects isn't masked,
+   so filling it made a square of the Icon Color; its own rules below draw it) */
+:root[data-icons="flat"] .sysicon:not(.coloricon):not(.customicon):not(.themeown):not(.custwrap) { background: var(--icon-color) !important; }
+/* the XMB's tintable icons stay invisible until their glossy glass image is
+   ready (no flash of the plain white fill) */
+:root[data-icons="xmbw"] :is(#xmb, #infobox) .sysicon[data-sys]:not(.coloricon):not(.xs-ready):not(.xs-late) { background: none !important; }
+/* ---- "Glossy" icon style: the masked (tintable) icons are filled with the
+   same translucent glossy sheen used by the description rectangle: a bright
+   specular top fading to a soft translucent base: so they read as glossy glass
+   over the wave. No blur, no refraction. Applies to BOTH category and sub-item
+   masked icons; full-colour brand icons keep their normal look. */
+:root[data-icons="glossy"] .sysicon:not(.coloricon) {
+  background: linear-gradient(160deg,
+    rgba(255,255,255,0.95) 0%,
+    rgba(255,255,255,0.62) 22%,
+    rgba(255,255,255,0.40) 52%,
+    rgba(255,255,255,0.20) 100%);
+}
+/* ---- "Inverted" icon style: the normal fill uses a glossy vertical ramp with
+   a mid specular CUT (dark at ~47%, bright again at ~55%), which drops a false
+   highlight on the lower half and a false shadow through the middle: so the
+   icon's own baked-in top lighting reads inverted. This style replaces that
+   with a clean single top-lit diffuse ramp (bright top -> soft shadow bottom,
+   no mid cut), so the shadows/lighting sit the right way up. */
+:root[data-icons="inverted"] .sysicon:not(.coloricon) {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--icon-color) 55%, #fff) 0%,
+    color-mix(in srgb, var(--icon-color) 88%, #fff) 22%,
+    var(--icon-color) 48%,
+    color-mix(in srgb, var(--icon-color) 88%, #000) 78%,
+    color-mix(in srgb, var(--icon-color) 74%, #000) 100%);
+}
+/* full-colour brand icons (PSN / Store / Home) are images, never tinted */
+.coloricon { background: none !important; -webkit-mask-image: none !important; mask-image: none !important; object-fit: contain; }
+/* A masked icon's artwork only fills ~55% of its box, but a full-colour image
+   fills the whole box: which made the PSN category sphere look oversized next
+   to the masked icons. Scale colour icons down so their visual weight matches
+   the masked glyphs (matches the real XMB). */
+.cat :is(.coloricon, .colormask) { transform: scale(0.70); }
+/* PlayStation®Network "Modern Version" (tex_psn): a 70 px circle, 102 px
+   selected and sitting a little higher, title on one line */
+.cat :is(.coloricon, .colormask).ic-tex_psn { transform: scale(0.865); }
+.cat.sel :is(.coloricon, .colormask).ic-tex_psn { transform: translateY(-1vh) scale(0.865); }
+.cat:has(.ic-tex_psn) .cat-label { margin-top: calc(var(--cat-label-dy, 9.3vh) - 1.4vh); }
+.item-sys:is(.coloricon, .colormask) { transform: scale(0.72); }
+/* Some colour icons are large in their section reference (photo collage stack,
+   the △○X□ sign-in/up button): size these to match the refs, overriding the
+   uniform colour-icon scale. */
+.item-sys:is(.coloricon, .colormask).ic-photo_gallery { transform: scale(1.16); }
+.item:not(.sel) .item-sys:is(.coloricon, .colormask).ic-photo_gallery { transform: scale(0.95); }
+.item-sys:is(.coloricon, .colormask).ic-signup, .item-sys:is(.coloricon, .colormask).ic-signin { transform: scale(0.95); }
+/* What's New, chosen: its orange tile as large as in the PSN capture (2EE71D3A: 152 x 121 at
+   490, 445 on 1920 x 1080), centred where it was */
+.item.sel .item-sys:is(.coloricon, .colormask).ic-whatsnew { transform: scale(0.893); }
+/* Sign In: the "Signing In" picture fades in over it while it's chosen */
+.signin-pair { position: relative; display: block; }
+.signin-pair > :is(img, .sysicon) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .35s ease; }
+.signin-pair > .si-b { opacity: 0; }
+/* (Icon Color over Colored Icons: the colored pictures drawn as icons, sized as the pictures were) */
+.signin-pair > .sysicon { transition: opacity .35s ease; }
+.item.sel .signin-pair > .si-b { opacity: 1; }
+.item.sel .signin-pair > .si-a { opacity: 0; }
+
+/* media-section sort indicator (Square cycles All / By Album / …): a small
+   section icon + the mode name at top-left, under a semi-transparent top bar. */
+/* horizontal version of the games "options" panel gradient: a dark band that is
+   strongest at the very top screen edge and fades downward, with a bright
+   shining line along its lower edge. Appears briefly then fades out after ~1s. */
+/* Square sort bar (Game capture "By Album" / "By Format"): a lighter band from
+   the top of the screen down to a thin white line at y ~135, the section's
+   small icon + the mode name sitting just above the line at the left. */
+/* Square (the order of a media section): the band across the top as on the
+   console (measured from a capture): a pale see-through band, lightest in its
+   middle, with a bright line along its bottom and a thin shadow under it. It
+   shows as it is, then fades away. */
+.media-topbar { position: absolute; left: 0; right: 0; top: 0; height: 11.85vh; display: none;
+  pointer-events: none; z-index: 1; opacity: 1; transition: opacity 0.6s ease;
+  background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.16) 25%, rgba(255,255,255,0.22) 50%,
+    rgba(255,255,255,0.21) 85%, rgba(255,255,255,0.12) 100%);
+  border-bottom: 0.19vh solid rgba(255,255,255,0.6); box-shadow: 0 0.1vh 0 rgba(0,0,0,0.22); }
+.media-topbar.show { display: block; }
+.media-sort { position: absolute; left: 6.25vw; top: 9.1vh; height: 3vh; display: none; align-items: center; gap: 0.75vw;
+  pointer-events: none; z-index: 2; opacity: 1; transition: opacity 0.6s ease; }
+.media-sort.show { display: flex; }
+.media-topbar.fade, .media-sort.fade { opacity: 0; }
+.media-sort .ms-icon { width: 2.6vh; height: 2.6vh; opacity: 1; }
+.media-sort .ms-label { font-size: 2.15vh; text-shadow: 0 0.1vh 0.3vh rgba(0,0,0,0.4); }
+
+/* clean menu backdrop: hide the cross + info box, leaving only wave + menu */
+body.menu-open #infobox { visibility: hidden; }
+/* the profile slots set their own visibility (for the fade-in), so hide them too */
+/* Cursor idle-hide: the pointer starts hidden and reappears on mouse move or
+   click, then hides again after 3s of no mouse activity (managed in main.js).
+   The mouse stays usable throughout. */
+body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+/* In the video player the pointer stays hidden the whole time. */
+/* on-screen keyboard keys are always clickable and show a pointer */
+.osk-k { cursor: pointer; pointer-events: auto; }
+
+/* categories */
+/* the .cat box is the ICON only (so left/top place the icon centre exactly);
+   the label hangs below it, top-anchored, so a two-line label (PlayStation®
+   / Network) grows downward like the real XMB. */
+.cat { position: absolute; transform: translate(-50%, -50%); display: block;
+  transition: left 0.34s cubic-bezier(.34,1.08,.42,1), top 0.34s cubic-bezier(.34,1.08,.42,1), opacity 0.34s ease; cursor: pointer; }
+.cat .sysicon { width: 11.25vh; height: 11.25vh; opacity: 0.85; }
+.cat.sel .sysicon { width: 16.51vh; height: 16.51vh; opacity: 0.9; }
+/* on a bright background (yellow, gold, silver months) the console's icons
+   are nearly solid, so they stand out from it */
+:root[data-bright-bg][data-istyle="glasslive"] .cat .sysicon:not(.coloricon), :root[data-bright-bg][data-istyle="glasslive"] .item .sysicon:not(.coloricon) { opacity: 1; }
+.cat-label { position: absolute; left: 50%; top: 50%; transform: translateX(-50%); margin-top: var(--cat-label-dy, 9.3vh);
+  font-size: 2.04vh; line-height: 1.95vh; text-align: center; white-space: pre; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.cat.sel .cat-label { opacity: 1; }
+.cat-row.drilled .cat-label { opacity: 0; }
+
+/* drilled-in subsection head (icon on the left, like Reference_2) */
+.crumb { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column;
+  align-items: center; gap: 8px; opacity: 0; transition: opacity .25s ease; }
+.crumb.show { opacity: 1; }
+.crumb .sysicon { width: 16.51vh; height: 16.51vh; }
+
+/* items: icons nearly as large as category icons (caveat 9) */
+.item.fresh, .item.fresh .sysicon, .item.fresh .item-label { transition: none !important; }
+/* a media picture still loading: the preload spinner in its place */
+.art-loading > .art-img, .art-loading > .ff-thumb, .art-loading > .item-avatar { opacity: 0; }
+/* the loading icon of a media picture that's still loading: sized with its
+   icon's frame (as on the console: large on the selected item, small on the
+   others), turning in place */
+.art-spin { position: absolute; left: 50%; top: 50%; height: 25%; width: auto; max-width: 80%; object-fit: contain;
+  animation: xmbSpinC 0.9s linear infinite; pointer-events: none; z-index: 2; }
+.item.sel .art-spin, .item.item-anchor .art-spin { height: 26%; }
+/* (IMG_3613) in the XMB's columns the loading icon has a fixed size: about
+   the width of the title's two lines on the other items, and a good deal
+   bigger on the selected one; the section's icon fills most of its middle.
+   (Sizes measured against the 80 px row pitch of the capture.) */
+.item-col .item .art-spin { height: 4.45vh; max-width: none; }
+.item-col .item.sel .art-spin, .item-col .item.item-anchor .art-spin { height: 7.2vh; }
+/* (an avatar loading: its row has no width of its own, the loading icon keeps its shape) */
+.item > .art-spin { max-width: none; }
+@keyframes xmbSpinC { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+/* (IMG_3615) the XMB's own lists: the section's icon, flat, in the Icon Color,
+   still in the middle of the turning loading icon */
+.art-flat { position: absolute; left: 50%; top: 50%; height: 18%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  background: var(--icon-flat, var(--icon-color, #fff)); -webkit-mask: var(--flat) center / contain no-repeat; mask: var(--flat) center / contain no-repeat; }
+.item.sel .art-flat, .item.item-anchor .art-flat { height: 18.7%; }
+.item-col .item .art-flat { height: 4.15vh; }
+.item-col .item.sel .art-flat, .item-col .item.item-anchor .art-flat { height: 7.75vh; }
+.item-col.has-flat .item .av-wait::after { content: ""; position: absolute; left: 50%; top: 50%; height: 18.7%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  z-index: 3; pointer-events: none; background: var(--icon-flat, var(--icon-color, #fff));
+  -webkit-mask: var(--sec-flat) center / contain no-repeat; mask: var(--sec-flat) center / contain no-repeat; }
+/* a folder whose picture is loading: the whole folder gives way to the loading icon until it's ready */
+.folder-frame.art-loading > :not(.art-spin):not(.art-flat) { opacity: 0 !important; }
+/* avatars loading (Avatar selection, PSN cards): the media loading icon in
+   the middle of the box until the picture is there */
+.av-wait > img, .av-wait > canvas, .av-wait > video { opacity: 0 !important; }
+/* (a grid square's checkbox shows while its picture loads) */
+.av-wait > img.lpg-check { opacity: 1 !important; }
+/* a picture from the computer that can't be shown, where no loading icon can take its place: hidden,
+   never the webview's broken picture sign (ui-core.js) */
+img.img-failed { visibility: hidden !important; }
+.av-wait::before { content: ""; position: absolute; left: 50%; top: 50%; height: 26%; aspect-ratio: 1; z-index: 2; pointer-events: none;
+  background: url('./assets/icons/system/loading_icon.png') center / contain no-repeat; animation: xmbSpinC 0.9s linear infinite; }
+/* (avatars in the XMB's columns: Users, Friends; the same sizes as above) */
+.item-col .item .av-wait::before { height: 4.45vh; }
+.item-col .item.sel .av-wait::before, .item-col .item.item-anchor .av-wait::before { height: 7.2vh; }
+.item-col.has-flat .item .av-wait::after { height: 4.15vh; }
+.item-col.has-flat .item.sel .av-wait::after, .item-col.has-flat .item.item-anchor .av-wait::after { height: 7.75vh; }
+/* (Friends: the friends' and the user's avatars loading show the base loading icon alone,
+   without the section's icon in its middle) */
+.item-col.has-flat .item.item-card .av-wait::after { content: none; }
+/* (a row placed again up or down slides there without going past its place and back: no up and
+   down bounce before it settles; sideways, as into and out of a menu, it still does) */
+.item { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center;
+  transition: left 0.28s cubic-bezier(.34,1.08,.42,1), top 0.28s cubic-bezier(.34,1,.42,1), opacity 0.28s ease, translate 0.2s ease; cursor: pointer; }
+/* (every row but the friends' cards and the grids' squares: a box of no size at its place, its
+   picture and name centred on it. A row's box grew with its picture as it was chosen, and
+   everything in it was placed again from its middle at every step of the growing: its name and
+   details landed on a pixel or the next, one way then the other, and shook up and down for a
+   moment as the row settled) */
+.item:not(.item-card):not(.grid-cell) { width: 0; height: 0; }
+.item:not(.item-card):not(.grid-cell) > * { flex-shrink: 0; }
+.item-sys { width: var(--item-icon, 7.7vh); height: var(--item-icon, 7.7vh); }
+/* a setting's current choice, on the right of its row (IMG_3605: small,
+   lined up in one column, a little under the title's middle) */
+.item-setval { position: absolute; left: calc(50% + 34.2vw); top: 50%; transform: translateY(-28%); font-size: 1.55vh; white-space: nowrap;
+  max-width: 28vw; overflow: hidden; text-overflow: ellipsis; opacity: 0.88; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+.item.sel .item-setval { opacity: 1; }
+/* (room above and below the letters inside its clipping box, so the tops of
+   the letters and their shadow aren't cut off; the text stays where it was) */
+.item-setval { padding: 0.6vh 0.2vw; margin: -0.6vh 0 0 -0.2vw; transform: translateY(calc(-28% + 0.336vh)); }
+body.gm-sub .item-setval, .item.gm-open .item-setval, .item.gm-band .item-setval { opacity: 0; }
+/* Every row's title lives INSIDE its item, so title and icon always move
+   together. The title line is centred on the icon; the selected row's
+   description lines flow downward under it (music: artist line above). */
+.item-label { position: absolute; left: 50%; top: 50%; margin-left: 6.04vw;
+  transform: translateY(calc(var(--title-lh, 3.6vh) * -0.5 + 0.33vh));
+  width: max-content; pointer-events: none; transition: opacity .35s ease, translate .2s ease; }
+.il-body { max-width: 49.5vw; }
+/* game and program titles (and PS Home's Modern icon): not chosen, on the
+   same line as every other item's title (photos, documents, songs...); chosen,
+   further out, beside the large icon (further still for an icon wide enough
+   to need it), moving out smoothly as the icon grows */
+.item-label.il-game { margin-left: 6.04vw; transition: opacity .35s ease, margin-left .24s ease; }
+.item.sel .item-label.il-game { margin-left: 10.21vw; }
+.item.sel.ar-item .item-label.il-game { margin-left: max(10.21vw, calc(4.66vw * var(--ar, 1.7778) + 1.55vw)); }
+/* media folders: Photo and Video folder titles are on the same line as the
+   other items' titles (the default); Music folders sit at the capture's x 677 */
+.item-label.il-fmusic { margin-left: 5.83vw; }
+.il-title { font-size: var(--label-size, 2.95vh); line-height: var(--title-lh, 3.6vh); white-space: nowrap; }
+.item.sel .il-title { font-size: var(--title-size, 2.94vh); font-weight: 600; animation: xmbLabelGlow 3.4s ease-in-out infinite; }
+.il-pre { display: none; position: absolute; left: 0; bottom: 100%; margin-bottom: -0.5vh;
+  font-size: 1.86vh; line-height: 1.3; white-space: nowrap; }
+.item.sel .il-pre { display: block; }
+.il-sub { font-size: 1.86vh; line-height: 1.32; margin-top: -0.37vh; white-space: nowrap; }
+.item.sel .il-body .il-sub { display: none; }
+/* the content-info rectangle replaces the labels while it's up (fade) */
+.item-col.panel-on .item-label { opacity: 0; }
+/* idle: after 4 s on one row, the OTHER rows' titles fade away (Photo / Music /
+   Video / Game / Network / PSN; never for the user's own content) */
+.item-col.labels-idle .item:not(.sel) .item-label { opacity: 0; transition: opacity .8s ease; }
+/* games: no name until you stay on one (it shows with the game's backdrop) */
+.item.item-game:not(.sel) .item-label { opacity: 0; transition: opacity .35s ease; }
+/* (programs in a custom section: their titles always show, like the section's other items) */
+.item.item-game.sec-game:not(.sel) .item-label { opacity: 1; }
+/* What's New / My Channels: once the backdrop is up, the icon's outline glows,
+   twice as fast as a selected title's glow */
+@keyframes iconOutlineGlow {
+  0%, 100% { filter: drop-shadow(0 0 0.2vh rgba(255,255,255,0.35)); }
+  50% { filter: drop-shadow(0 0 0.6vh rgba(255,255,255,0.95)) drop-shadow(0 0 1.2vh rgba(255,255,255,0.55)); }
+}
+.item.cinfo-glow .item-sys { animation: iconOutlineGlow 1.7s ease-in-out infinite; }
+/* the user's name under PS Vita / Saved Data Utility rows */
+.d-sub.il-usub { font-size: 1.86vh; line-height: 1.32; margin-top: -0.37vh; }
+.item.sel .il-body .il-sub.il-usub { display: block; }
+/* the signed-in user's diamond, left of their icon in Users */
+.user-diamond { position: absolute; left: 50%; top: 50%; width: 2.4vh; height: 2.4vh; margin-left: -5.1vw;
+  transform: translate(-50%, -50%); pointer-events: none; transition: margin-left .24s ease;
+  background: url('./assets/icons/system/diamond_indicator.png') left center/auto 100% no-repeat; }
+/* same size and the same gap to the icon's edge whether the user is selected
+   or not (like the PSN card's diamond); it slides with the icon as it grows */
+.item.sel .user-diamond { margin-left: -6.77vw; }
+/* (its △ panel open: a picture wide enough to reach the diamond once grown pushes it left) */
+.user-diamond { transition: margin-left .24s ease, translate .2s ease; }
+.item.tri-zoom .user-diamond { translate: calc(-1 * var(--tri-dx, 0px)) 0; }
+.item.sel .item-sys { width: 16.64vh; height: 16.64vh; }               /* selected icon ≈ category icon size (matches XMB) */
+/* Slow breathing glow on the highlighted sub-item icon, like the real XMB:
+   the WHOLE icon brightens and blooms (not just the outline), fading in/out
+   gently. Applies to every selected icon: masked (.sysicon) and full-colour
+   (.coloricon) alike. */
+/* The selected item's TITLE word glows (like the real XMB): the icons do NOT
+   glow. A gentle pulsing white bloom on the text. */
+@keyframes xmbLabelGlow {
+  0%, 100% { text-shadow: 0 0 4px rgba(255,255,255,0.35); }
+  50% { text-shadow: 0 0 12px rgba(255,255,255,0.95), 0 0 22px rgba(255,255,255,0.5); }
+}
+/* The same glow as a filter, for labels that clip their text (ellipsis /
+   marquee): a text-shadow is cut off by the label's own box, which showed the
+   box as a faint rectangle; a filter is drawn after the clip, so it only
+   follows the letters. */
+@keyframes xmbLabelGlowF {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255,255,255,0.35)); }
+  50% { filter: drop-shadow(0 0 6px rgba(255,255,255,0.95)) drop-shadow(0 0 11px rgba(255,255,255,0.5)); }
+}
+/* Card name glow: as strong as the other selected labels, but applied as a
+   filter: drop-shadow on the (unclipped) name row so the glow hugs the letters
+   instead of being clipped into a rectangle by the marquee's overflow box. A
+   constant dark drop-shadow underneath keeps it legible on the coloured card. */
+/* (the glow's strength, 0 to 1, is what pulses, and the filter is worked out from it: a pulsing
+   filter gets a layer of its own, which, once the card had grown, was put back on the screen's
+   pixels a moment later -- the name and the comment's bubble over it moved by half a pixel. Its
+   soft glow fades out as the wide ones fade in, each the same size all the time: a glow growing
+   and shrinking made the room the card is drawn in grow and shrink, and its text was put on the
+   screen's pixels anew at every step. At 0 and 1 the glow is the one it was) */
+@property --cng { syntax: "<number>"; inherits: false; initial-value: 0; }
+@keyframes xmbCardNameGlow {
+  0%, 100% { --cng: 0; }
+  50% { --cng: 1; }
+}
+.item.item-card.sel .fc-nm {
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5))
+          drop-shadow(0 0 4px rgba(255,255,255,calc(0.35 * (1 - var(--cng)))))
+          drop-shadow(0 0 11px rgba(255,255,255,calc(0.95 * var(--cng))))
+          drop-shadow(0 0 20px rgba(255,255,255,calc(0.5 * var(--cng))));
+}
+/* the default (stock) avatars on PSN cards sit inside the avatar window with a wide margin */
+.item.item-card .fc-avslot .fc-av.fc-stock { width: 57.8%; height: 57.8%; margin: 21.1%; object-fit: contain; }
+/* (a row's avatar and media picture at rest on whole pixels of the screen, an even number of them across and
+   down: centred on its row's place -- a whole pixel too --, its edges land on whole pixels, drawn as sharp
+   as ever; growing or shrinking, it's drawn at each size in between, xmb.js _growTick. --px2: two pixels of
+   the screen, --px1: one, set by xmb.js for the display's scale) */
+:root { --px2: 2px; --px1: 1px; }
+/* (an Information screen's picture until its smoothed copy is in: prescale.js) */
+img.ps-hold { visibility: hidden !important; }
+.item-avatar { --aw: 4.45vh; width: round(nearest, var(--aw), var(--px2)); height: round(nearest, var(--aw), var(--px2)); object-fit: cover; opacity: 1; border-radius: 0.5vh; transition: width .24s ease, height .24s ease, scale .2s ease; }
+.item.sel .item-avatar { --aw: 10.4vh; border-radius: 1.1vh; }   /* 112 px @1080 (Users capture) */
+/* drilled-in anchor: the parent item that a sub-menu opened from, sitting to
+   the left with a back arrow (like the real XMB). */
+.item.item-anchor { pointer-events: none; }
+/* the anchor keeps the selected-size icon (Music > album capture) */
+.item.item-anchor { --item-icon: 16.64vh; pointer-events: none; }
+.item-anchor .drill-arrow { position: absolute; left: 50%; top: 50%; margin-left: 6.35vw; transform: translate(-50%, -50%);
+  width: auto; height: 2.2vh; opacity: 0.85; }
+.item.item-ghost { pointer-events: none; opacity: 0.22; }
+.item.item-anchor .item-avatar { --aw: 10.4vh; }
+/* a user's own picture: the whole picture, no rounded-square crop */
+.item-avatar.item-photo { width: auto; max-width: 8vh; object-fit: contain; border-radius: 0; }
+.item.sel .item-avatar.item-photo, .item.item-anchor .item-avatar.item-photo { width: auto; max-width: 18.5vh; border-radius: 0; }
+.item.item-anchor .art-frame { --fw: 16.56vw; }
+.item.item-anchor .art-frame.photo-thumb { --fw: 13.3vh; }
+.item.item-anchor .art-frame.music-art { --fw: 17.96vh; }
+.item.item-anchor .folder-frame { width: 16vh; height: 16vh; }
+.item.item-anchor .folder-frame.folder-photo { width: 21.3vh; }
+.item.item-anchor .folder-frame.folder-video, .item.item-anchor .folder-frame.folder-game { width: 28.2vh; }   /* (a game folder in its own shape too: its picture stays inside it) */
+/* back arrow: x 425 (anchor at 303), 24 px */
+.item-anchor .drill-arrow { position: absolute; left: 50%; top: 50%; margin-left: 6.35vw; transform: translate(-50%, -50%);
+  width: auto; height: 2.2vh; opacity: 0.85; }
+/* the parent's other rows, barely visible beside the anchor (icons only) */
+.item.item-ghost { pointer-events: none; opacity: 0.22; transform: translate(-50%, -50%) scale(0.75); }
+/* a row becoming one of them, or one of them a row again (xmb.js _drillAnim): its size eases along
+   with its movement, for 0.32 s -- a class, not the row's own style, so the list's own ways of moving
+   (styles-grids.css .item-col.smooth / .glide) still apply when it's moved up or down meanwhile */
+.item.item-sizing { transition: left 0.28s cubic-bezier(.34,1.08,.42,1), top 0.28s cubic-bezier(.34,1,.42,1), opacity 0.28s ease,
+  translate 0.2s ease, transform 0.28s cubic-bezier(.34,1,.42,1); }
+
+/* game art container at 16:9 so 16:9 icons/gifs/preview videos fill it exactly
+   (no letterboxing, no cropping). object-fit: cover keeps any other ratio filling
+   the frame gracefully. */
+/* game icons: the PS3 ICON0 shape (320x176): 318 px selected, 144 px otherwise
+   (Game capture). A game with no artwork shows the plain translucent frame. */
+.art-frame { --fw: 7.5vw; --far: calc(16 / 9); width: round(nearest, var(--fw), var(--px2)); height: round(nearest, calc(var(--fw) / var(--far)), var(--px2)); overflow: hidden; position: relative; transition: width 0.24s ease, height 0.24s ease; }
+.item.sel .art-frame { --fw: 16.56vw; }
+/* a game icon that isn't 16:9 (a square one, say): the frame takes the
+   picture's own shape (--ar, between 1:1 and 16:9) at the same height, so it's
+   never stretched or cut; wider pictures stay in the 16:9 frame, whole */
+.art-frame.ar-fit { --far: var(--ar); --fw: calc(4.21875vw * var(--ar)); }
+.item.sel .art-frame.ar-fit, .item.item-anchor .art-frame.ar-fit { --fw: calc(9.315vw * var(--ar)); }
+/* YouTube (TV/Video Services): the logo, a little bigger when chosen, the
+   title close beside it as in the console's capture */
+.art-frame.yt-art, .art-frame.yt-art.ar-fit { --fw: 7.3vw; --far: calc(600 / 239); overflow: visible; }
+.item.sel .art-frame.yt-art, .item.sel .art-frame.yt-art.ar-fit, .item.item-anchor .art-frame.yt-art { --fw: 9vw; }
+/* (Icon Color over Colored Icons: the picture drawn as an icon, filling its frame) */
+.art-frame.cc-art { overflow: visible; }
+.art-frame > .sysicon.art-mask { position: absolute; inset: 0; width: 100%; height: 100%; transform: none; margin: 0; }
+.item-game .art-frame:not(:has(img)) { background: rgba(255,255,255,0.17); }
+/* video icons (Change Icon): 16:9 thumbnails, 140x80 in the list and 367x211
+   selected, centred on the column (Video capture); titles + the date line at
+   x 759 like the games' */
+.art-frame.vid-thumb { --fw: 7.29vw; --far: calc(140 / 80); background: #000; }
+.item.sel .art-frame.vid-thumb { --fw: 19.11vw; --far: calc(367 / 211); }
+.art-frame.vid-thumb .art-img, .art-frame.vid-thumb .preview-vid { object-fit: cover; }
+/* titles line up with the other rows; only the selected (large) thumbnail
+   pushes its own title out */
+.item.sel .item-label.il-video { margin-left: 10.21vw; }
+.il-vsub { font-size: 1.8vh; font-weight: 600; letter-spacing: 0.03em; opacity: 0.95; margin-top: -0.3vh; }
+/* photo thumbnails: square preview of the image (T8) */
+.art-frame.photo-thumb { --fw: 6.6vh; --far: 1; border-radius: 0; }
+.item.sel .art-frame.photo-thumb { --fw: 13.3vh; }
+/* song covers: 82 px, 194 px when selected (Music > album capture) */
+.art-frame.photo-thumb.music-art { --fw: 7.6vh; }
+.item.sel .art-frame.photo-thumb.music-art { --fw: 17.96vh; }
+/* Photo previews show the whole image inside the square (letterboxed if needed),
+   with straight edges: never cropped to fill. */
+.art-frame.photo-thumb .art-img { object-fit: contain; }
+/* media grouping folder: the Folders.zip folder graphic (per section) with the
+   first item's thumbnail tucked into the pocket. Each folder keeps its own
+   aspect ratio (music 1:1, photo 1.33:1, video 1.76:1) so it isn't stretched. */
+/* folder sizes from the Photo / Music captures: the folder art is 130 px tall
+   selected and 70 px otherwise (the PNGs have ~25% padding) */
+.folder-frame { position: relative; height: 8.6vh; width: 8.6vh; transition: width .24s ease, height .24s ease; }
+.item.sel .folder-frame { height: 16vh; width: 16vh; }
+.folder-frame.folder-photo { width: 11.45vh; }
+.item.sel .folder-frame.folder-photo { width: 21.3vh; }
+.folder-frame.folder-video { width: 15.17vh; }
+.folder-frame.folder-game { width: 15.17vh; }
+.item.sel .folder-frame.folder-game { width: 28.2vh; }
+/* the disc game: the round disc in the middle of its frame */
+.art-frame .art-img.disc-img { object-fit: contain; padding: 4%; box-sizing: border-box; }
+.item.sel .folder-frame.folder-video { width: 28.2vh; }
+.folder-frame .ff-folder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35)); }
+/* thumbnail sits behind the folder front, inside the pocket (uniform inset) */
+/* folder tinted to the Icon Color: the folder shape (via its own alpha as a
+   mask) filled with --icon-color, multiplied over the folder graphic so its
+   glass shading is kept. Sits over the folder but UNDER the inner photo. */
+.folder-frame .ff-tint { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--folder-color, #fff); mix-blend-mode: multiply;
+  -webkit-mask: var(--fimg) center/contain no-repeat; mask: var(--fimg) center/contain no-repeat; }
+.folder-frame .ff-thumb { position: absolute; left: 18%; top: 17%; width: 63%; height: 66%;
+  object-fit: contain; border-radius: 1px; z-index: 1; }
+/* (each picture fitted, whole, inside the inner square of its kind's folder
+   without a cover (icon_<kind>_album_default): music x 33-145, photo x 44-191,
+   video x 62-251, all y 37-144 of their pictures) */
+.folder-frame.folder-photo:not(.ff-bd) .ff-thumb { left: 18.6%; width: 62.4%; top: 20.8%; height: 60.7%; }
+.folder-frame.folder-music:not(.ff-bd) .ff-thumb { left: 18.5%; width: 63.5%; top: 20.8%; height: 60.7%; }
+/* video / game folders with a thumbnail (icon_gamedata): the whole thumbnail or
+   icon, in its own ratio (never stretched or cropped), centred on the
+   folder's body (x 60-253, y 30-148 of 314x178) */
+.folder-frame.ff-bd .ff-thumb { left: 21.7%; top: 21.3%; width: 56.4%; height: 57.3%; object-fit: contain; border-radius: 0; }
+.folder-frame.folder-video .ff-thumb, .folder-frame.folder-video.ff-bd .ff-thumb { left: 19.7%; width: 60.5%; top: 20.8%; height: 60.7%; object-fit: contain; border-radius: 0; }
+.art-img, .preview-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.preview-vid { z-index: 2; }
+
+/* selected item detail (title + one-line subtitle). The title word glows. */
+.d-sub { font-size: var(--desc-size, 1.86vh); opacity: 0.82; margin-top: var(--desc-dy, -0.37vh); white-space: pre-line; max-width: 49.5vw; line-height: 1.32; }
+/* a setting's description: placed and sized exactly like any other item's (no gap under the title) */
+.d-desc { font-size: var(--desc-size, 1.86vh); opacity: 0.82; margin-top: var(--desc-dy, -0.37vh); white-space: pre-line; max-width: 49.5vw; line-height: 1.32; }
+/* Preload All Songs: spinning loader / done tick shown beside the title */
+.d-status { display: inline-flex; align-items: center; margin-left: 1.1vh; font-size: 2.4vh; opacity: 0.9; vertical-align: middle; }
+.d-spin { width: 3vh; height: 3vh; object-fit: contain; margin-right: 0.5vh; animation: xmbSpin 0.9s linear infinite; }
+.d-tick { width: 3vh; height: 3vh; object-fit: contain; }
+.d-sub.d-warn { color: #ffffff; opacity: 1; font-weight: 600; }
+.d-warn-text { font-size: 1.95vh; color: #ffd11a; opacity: 0.95; margin-top: 0.6vh; white-space: pre-line; max-width: 46vw; line-height: 1.3; font-weight: 600; text-shadow: 0 0.12vh 0.4vh rgba(0,0,0,0.5); }
+@keyframes xmbSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* ---------- marquee: slowly scroll titles too long to show fully ---------- */
+.mq-box.mq-run { overflow: hidden; }
+/* a scrolling list title keeps room for its glow inside the clip box */
+.il-title.mq-box.mq-run { padding: 1.2vh 0.35vw; margin: -1.2vh -0.35vw; box-sizing: content-box; }
+.mq-box > .mq-inner { display: inline-block; white-space: nowrap; max-width: none; }
+.mq-box > .mq-inner > .mq-a, .mq-box > .mq-inner > .mq-dup { display: inline-block; white-space: nowrap; }
+/* run by marquee.js (Web Animations: as the console's, still, then left until gone, then back) */
+/* a chosen row's scrolling name: its glow as a filter, drawn after the clip, so
+   the clip's box never shows as a lighter rectangle around it */
+.item.sel .il-title.mq-run { animation-name: xmbLabelGlowF; }
+
+/* Content-information rectangle (What's New, PlayStation®Store, Sign Up,
+   Photo Gallery…), measured from the captures: a white 20% band from x 715 to
+   x 1720 whose ends fade out, 2 px lines (35%) along its top and bottom edges,
+   top at y 417; title at x 761 / y 472, body text 24 px on 34 px lines.
+   It simply fades in after the dwell. */
+.item-detail { position: absolute; pointer-events: none; opacity: 0; }
+.item-detail.d-panel { width: 52.34vw; padding: 2.7vh 1.9vw 2.96vh 2.4vw; box-sizing: border-box;
+  transition: opacity .45s ease; }
+.item-detail.d-panel.d-show { opacity: 1; }
+.item-detail.d-panel::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: rgba(255,255,255,0.2);
+  border-top: 2px solid rgba(255,255,255,0.36); border-bottom: 2px solid rgba(255,255,255,0.36);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8.5%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 8.5%, #000 88%, transparent 100%); }
+.dp-title { font-size: var(--dp-title, 3.88vh); line-height: 4.9vh; font-weight: 600; white-space: nowrap; position: relative; top: 0.5vh;
+  text-shadow: 0 0.18vh 0.5vh rgba(0,0,0,0.45); }
+.dp-body { font-size: var(--dp-body, 2.25vh); line-height: 3.15vh; margin-top: 4.26vh; white-space: pre-line;
+  text-shadow: 0 0.15vh 0.4vh rgba(0,0,0,0.45); }
+/* Photo Gallery's rectangle (its capture): title at x 736, text starts right
+   under the title, 26 px on 37 px lines, bottom edge at y 725 */
+.item-detail.dp-gallery { margin-left: -1.3vw; width: 54.5vw; }
+/* PlayStation®Home: the same rectangle as What's New / the Store, shorter
+   (its title and two lines, the text right under the title) */
+.item-detail.dp-home .dp-body { margin-top: 1.6vh; }
+/* PS Home (Original Version): its background picture has the console's own
+   rectangle in it (lines at y 416 and 619 @1080): ours sits exactly on it */
+.item-detail.d-panel.dp-home:not(.dp-plain) { height: 18.98vh; margin-top: -0.1vh; }
+/* PlayStation®Home, Modern Version: the description without its white box */
+.item-detail.dp-plain::before { display: none; }
+.item-detail.dp-gallery .dp-body { --dp-body: 2.4vh; line-height: 3.43vh; margin-top: 1.2vh; }
+
+/* ---- Custom / shaded icons (from MaXMB's styles-grids.css and styles-players.css) ---- */
+/* (bigger than MaXMB's capture-measured sizes, as asked: the unselected ones
+   10.2 → 12.8 vh, and the selected one a little above a selected item's icon
+   (18 vh against .item.sel .item-sys's 16.64 vh), as asked) */
+.cat .sysicon.custwrap, .cat img.sysicon.customicon.secpic { width: auto; height: 12.8vh; max-width: 20vh; }
+.cat.sel .sysicon.custwrap, .cat.sel img.sysicon.customicon.secpic { width: auto; height: 18vh; max-width: 30vh; }
+.cat .sysicon.custwrap { display: block; }
+.cat .custwrap .cust-img { position: static; display: block; width: auto; height: 100%; max-width: inherit; object-fit: contain; }
+img.sysicon.customicon { background: none; -webkit-mask: none; mask: none; object-fit: contain; display: block; }
+.sysicon.custwrap { position: relative; background: none !important; -webkit-mask: none !important; mask: none !important; }
+.custwrap .cust-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.custwrap .cust-gloss { position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain; mix-blend-mode: screen;
+  background: linear-gradient(180deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.16) 28%, rgba(255,255,255,0) 50%, rgba(255,255,255,0.08) 56%, rgba(255,255,255,0) 100%); }
+.sysicon.cust-solid { opacity: 1 !important; filter: none !important; }
+.custwrap.cs-ready .cust-gloss { display: none; }
+/* An icon whose shading isn't in place yet shows nothing at all: the raw
+   picture and the gloss placeholder (a white sheen masked by the icon's own
+   shape) would both read as a "loading" flash. cs-shown is applied once the
+   shaded picture is in place and survives re-shading, so a color change
+   never blanks the icons or brings the gloss back. The fade only plays for
+   an icon that appears late (cold start), never for a pre-shaded one. */
+.custwrap.cs-tint .cust-img { opacity: 0; }
+.custwrap.cs-shown .cust-img { opacity: 1; transition: opacity .18s ease; }
+.custwrap.cs-tint:not(.cs-shown) .cust-gloss { display: none; }
+:root[data-icons] .sysicon.custwrap { background: none !important; }
+
+
+
+/* ---- MaXMB-style side menu (Background Color picker) ---- */
+.gamemenu { position: fixed; inset: 0; z-index: 60; display: none; pointer-events: none; }
+.gamemenu.show { display: block; animation: gmIn .15s ease-out; }
+@keyframes gmIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
+@keyframes gmOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.04); } }
+.gamemenu.show.closing { animation: gmOut .15s ease-in forwards; pointer-events: none; }
+.gamemenu::before { content: ""; position: absolute; top: 0; bottom: 0; left: 65.3vw; right: 0;
+  background: linear-gradient(90deg, rgba(var(--menu-rgb, 255,255,255),0.3) 0%, rgba(var(--menu-rgb, 255,255,255),0.2) 35%, rgba(var(--menu-rgb, 255,255,255),0.16) 100%);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 72%, transparent 100%); }
+.gm-line { position: absolute; top: 0; bottom: 0; left: 65.3vw; width: 1px; background: rgba(255,255,255,0.75);
+  box-shadow: 0 0 0.4vh rgba(255,255,255,0.4); }
+.gamemenu.bg::before { background: linear-gradient(90deg, rgba(var(--menu-rgb, 200,80,60),0.85) 0%, rgba(var(--menu-rgb, 200,80,60),0.6) 40%, rgba(var(--menu-rgb, 200,80,60),0) 100%);
+  right: auto; width: 17vw; }
+.gamemenu.bg .gm-line { opacity: 0.45; }
+.gm-lower { position: absolute; left: 66.2vw; top: 51.5vh; }
+.gm-item { position: relative; height: 3.4vh; width: 17.6vw; display: flex; align-items: center; gap: 0.35vw;
+  font-size: 2.25vh; white-space: nowrap; text-shadow: 0 0.12vh 0.35vh rgba(0,0,0,0.45); pointer-events: auto; cursor: pointer; }
+.gm-item.sel .gm-label { animation: xmbLabelGlow 3.4s ease-in-out infinite; }
+.gamemenu.swatches::before, .gamemenu.swatches .gm-line { left: 69vw; }
+.gamemenu.setline::before, .gamemenu.setline .gm-line { left: 69vw; }
+.gamemenu.setline .gm-lower { left: 69.9vw; }
+.gamemenu.setline .gm-item { width: 13.9vw; }
+.gm-swatch-list { position: absolute; left: 69.8vw; top: 12.4vh; }
+.gamemenu.swatches .gm-item { height: 3.7vh; width: auto; }
+.gm-swatch { display: block; width: 2.5vh; height: 2.5vh; box-shadow: 0.25vh 0.3vh 0.35vh rgba(0,0,0,0.55);
+  transition: transform .15s ease, box-shadow .15s ease; }
+.gm-item.gm-sw.sel .gm-swatch { transform: scale(1.18); animation: swatchGlow 3.4s ease-in-out infinite; }
+@keyframes swatchGlow {
+  0%, 100% { box-shadow: 0.25vh 0.3vh 0.35vh rgba(0,0,0,0.55), 0 0 0.3vh rgba(255,255,255,0.4); }
+  50% { box-shadow: 0.25vh 0.3vh 0.35vh rgba(0,0,0,0.55), 0 0 0 0.2vh rgba(255,255,255,0.9), 0 0 1.4vh rgba(255,255,255,0.75); }
 }
 
-html.dark {
-  --bg: #0f172a;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --border: #334155;
-  --card-bg: #1e293b;
-  --card-border: #334155;
-  --card-border-hover: #475569;
-  --btn-bg: #1e293b;
-  --btn-border: #334155;
-  --btn-hover: #334155;
-  --avatar-bg: #334155;
-  --avatar-text: #e2e8f0;
-  --shadow: none;
-  --shadow-hover: none;
-  --footer-bg: #020617;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-}
-
-body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.5;
-  padding-bottom: 3rem;
-}
-
-.page {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
-}
-
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.btn-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text);
-  background: var(--btn-bg);
-  border: 1px solid var(--btn-border);
-  border-radius: 0.5rem;
-  box-shadow: var(--shadow);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.btn:hover {
-  background: var(--btn-hover);
-}
-
-.btn-icon {
-  padding: 0.375rem 0.625rem;
-}
-
-.categories {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-}
-
-@media (min-width: 640px) {
-  .categories {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
-  .categories {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.category-title {
-  margin: 0 0 0.75rem;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.service-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.5rem;
-}
-
-.service-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem;
-  color: inherit;
-  text-decoration: none;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.service-card:hover {
-  border-color: var(--card-border-hover);
-  box-shadow: var(--shadow-hover);
-}
-
-.card-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: 0 0 auto;
-  border-radius: 0.5rem;
-}
-
-.avatar-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: 0 0 auto;
-  border-radius: 0.5rem;
-  background: var(--avatar-bg);
-  color: var(--avatar-text);
-  font-weight: 600;
-}
-
-.card-body {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.card-name {
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.card-desc {
-  font-size: 0.875rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.empty {
-  color: var(--muted);
-}
-
-.empty code {
-  padding: 0 0.25rem;
-  border-radius: 0.25rem;
-  background: var(--avatar-bg);
-}
-
-.site-footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--footer-bg);
-  color: var(--muted);
-  font-size: 0.875rem;
-  z-index: 10;
-}
-
-.site-footer svg {
-  width: 1rem;
-  height: 1rem;
-}
+/* Settings option icon size (MaXMB): smaller wrench icon for setting items */
+.item.item-setopt > .sysicon { scale: 0.49; }
+.item.item-setopt > .item-label { translate: calc(-55 * 100vw / 1920) 0; }

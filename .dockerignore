@@ -1,5 +1,10 @@
 .git
 .gitignore
-config.yaml
-*.local.yaml
+config/
+*.local.toml
+_static
 .env
+# the PS3's own files (Sony firmware; never published in an image)
+public/assets/wave/*.qrc
+public/assets/wave/*.sprx
+public/assets/wave/*.prx

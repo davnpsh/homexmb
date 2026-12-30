@@ -3,12 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    image: homelsp-dev
+    image: homexmb-dev
     container_name: dashboard-dev
     command: deno run --watch --allow-net --allow-read --allow-env main.ts
     environment:
       PORT: "8000"
-      CONFIG_PATH: /app/config.example.yaml
+      CONFIG_PATH: /app/config.example.toml
     ports:
       - "8000:8000"
     volumes:

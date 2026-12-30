@@ -1,0 +1,160 @@
+title = "My Homelab"
+
+[[categories]]
+	name = "Media"
+	[[categories.services]]
+		name = "Plex"
+		url = "https://app.plex.tv"
+		icon = "plex"
+		description = "Media server"
+	[[categories.services]]
+		name = "Sonarr"
+		url = "https://sonarr.tv"
+		icon = "sonarr"
+		description = "TV series manager"
+	[[categories.services]]
+		name = "Radarr"
+		url = "https://radarr.video"
+		icon = "radarr"
+		description = "Movie manager"
+	[[categories.services]]
+		name = "Jellyfin"
+		url = "https://jellyfin.org"
+		icon = "jellyfin"
+		description = "Open-source media server"
+	[[categories.services]]
+		name = "Navidrome"
+		url = "https://www.navidrome.org"
+		icon = ""
+		description = "Music server"
+
+[[categories]]
+	name = "Networking"
+	[[categories.services]]
+		name = "AdGuard Home"
+		url = "https://adguard.com"
+		icon = "adguard"
+		description = "DNS ad blocker"
+	[[categories.services]]
+		name = "Tailscale"
+		url = "https://tailscale.com"
+		icon = "tailscale"
+		description = "VPN mesh"
+	[[categories.services]]
+		name = "Pi-hole"
+		url = "https://pi-hole.net"
+		icon = "pihole"
+		description = "Network-wide blocker"
+	[[categories.services]]
+		name = "Nginx Proxy Manager"
+		url = "https://nginxproxymanager.com"
+		icon = "nginx"
+		description = "Reverse proxy UI"
+
+[[categories]]
+	name = "Home"
+	[[categories.services]]
+		name = "Home Assistant"
+		url = "https://www.home-assistant.io"
+		icon = "homeassistant"
+		description = "Home automation"
+	[[categories.services]]
+		name = "Node-RED"
+		url = "https://nodered.org"
+		icon = "nodered"
+		description = "Flow automation"
+	[[categories.services]]
+		name = "ESPHome"
+		url = "https://esphome.io"
+		icon = "esphome"
+		description = "ESP firmware"
+
+[[categories]]
+	name = "Dev Tools"
+	[[categories.services]]
+		name = "Gitea"
+		url = "https://gitea.io"
+		icon = "gitea"
+		description = "Git hosting"
+	[[categories.services]]
+		name = "Portainer"
+		url = "https://www.portainer.io"
+		icon = "portainer"
+		description = "Container manager"
+	[[categories.services]]
+		name = "Vaultwarden"
+		url = "https://github.com/dani-garcia/vaultwarden"
+		icon = "bitwarden"
+		description = "Password manager"
+
+[[categories]]
+	name = "Monitoring"
+	[[categories.services]]
+		name = "Grafana"
+		url = "https://grafana.com"
+		icon = "grafana"
+		description = "Dashboards"
+	[[categories.services]]
+		name = "Prometheus"
+		url = "https://prometheus.io"
+		icon = "prometheus"
+		description = "Metrics"
+	[[categories.services]]
+		name = "Uptime Kuma"
+		url = "https://uptime.kuma.pet"
+		icon = ""
+		description = "Uptime monitor"
+
+[[categories]]
+	name = "Storage"
+	[[categories.services]]
+		name = "Nextcloud"
+		url = "https://nextcloud.com"
+		icon = "nextcloud"
+		description = "File sync"
+	[[categories.services]]
+		name = "Immich"
+		url = "https://immich.app"
+		icon = "immich"
+		description = "Photo backup"
+	[[categories.services]]
+		name = "Syncthing"
+		url = "https://syncthing.net"
+		icon = "syncthing"
+		description = "File sync"
+
+[[categories]]
+	name = "Productivity"
+	[[categories.services]]
+		name = "Paperless-ngx"
+		url = "https://paperless-ngx.com"
+		icon = ""
+		description = "Document archive"
+	[[categories.services]]
+		name = "BookStack"
+		url = "https://www.bookstackapp.com"
+		icon = "bookstack"
+		description = "Wiki"
+	[[categories.services]]
+		name = "FreshRSS"
+		url = "https://freshrss.org"
+		icon = ""
+		description = "RSS reader"
+
+[[categories]]
+	name = "Security"
+	[[categories.services]]
+		name = "Authelia"
+		url = "https://www.authelia.com"
+		icon = "authelia"
+		description = "Auth portal"
+	[[categories.services]]
+		name = "CrowdSec"
+		url = "https://www.crowdsec.net"
+		icon = "crowdsec"
+		description = "Threat defense"
+	[[categories.services]]
+		name = "WireGuard"
+		url = "https://www.wireguard.com"
+		icon = "wireguard"
+		description = "VPN tunnel"
