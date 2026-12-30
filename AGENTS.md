@@ -104,7 +104,10 @@ or `deno task start` (reads ./config/config.toml).
 - `config.toml` — the real config (gitignored; not committed).
 - `config.example.toml` — committed template. `[[categories]]` tables list the
   sections; each has `[[categories.services]]` entries with `name`, `url`,
-  `icon` (Simple Icons slug, optional), and `description` (optional). An
+  `icon` (Simple Icons slug, optional), and `description` (optional). A
+  service `icon` may use an `xmb:` prefix (e.g. `icon = "xmb:music"`) to pick
+  a PS3 system icon — the name is shorthand for `icon_<name>.png` (only those
+  exist). An
   optional `icon` on a category selects a MaXMB system icon (e.g.
   `icon_network.png`, or a `url` / `cust` picture). A top-level `title` sets
   the browser page title. The files are tab-indented for readability; the

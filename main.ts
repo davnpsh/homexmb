@@ -50,7 +50,10 @@ function warmIcons(config: Config): Promise<unknown> {
   const slugs = new Set<string>();
   for (const c of config.categories || []) {
     for (const s of c.services || []) {
-      if (s.icon) slugs.add(String(s.icon).toLowerCase());
+      // "xmb:..." icons are PS3 system files, not Simple Icons slugs.
+      if (s.icon && !String(s.icon).startsWith("xmb:")) {
+        slugs.add(String(s.icon).toLowerCase());
+      }
     }
   }
   return Promise.all([...slugs].map((slug) => simpleIcon(slug)));

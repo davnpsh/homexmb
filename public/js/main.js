@@ -38,9 +38,16 @@ function categoryIcon(name, explicit) {
 
 function serviceIcon(slug) {
   if (!slug) return "icon_onlinemanual.png";
+  const s = String(slug);
+  // "xmb:<name>" picks a PS3 system icon: the name is shorthand for
+  // icon_<name>.png (only those exist), e.g. "xmb:music".
+  if (s.startsWith("xmb:")) {
+    const name = s.slice(4);
+    return /^[a-z0-9_]+$/i.test(name) ? `icon_${name}.png` : "icon_onlinemanual.png";
+  }
   // Simple Icons white logo served from our own origin (see /icons/:slug.svg in
   // main.ts), shaded into MaXMB's glass icon style.
-  return `cust:s+c:/icons/${encodeURIComponent(slug)}.svg`;
+  return `cust:s+c:/icons/${encodeURIComponent(s)}.svg`;
 }
 
 const BG_COLOR_KEY = "homelsp.bgColor";

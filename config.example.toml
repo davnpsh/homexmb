@@ -1,5 +1,9 @@
 title = "My Homelab"
 
+# Service `icon` is a Simple Icons slug. Prefix it with "xmb:" to use a PS3
+# system icon instead — the name is shorthand for icon_<name>.png, e.g.
+# icon = "xmb:music" → icon_music.png.
+
 [[categories]]
 	name = "Media"
 	[[categories.services]]
@@ -25,7 +29,7 @@ title = "My Homelab"
 	[[categories.services]]
 		name = "Navidrome"
 		url = "https://www.navidrome.org"
-		icon = ""
+		icon = "xmb:music"
 		description = "Music server"
 
 [[categories]]
