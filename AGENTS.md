@@ -26,6 +26,8 @@ file, using a faithful recreation of the PS3 XMB UI.
 
 ## Conventions
 
+- Follow `STYLE.md` (repo root): keep comments minimal — only *why*, provenance,
+  and user-tuned values — and write code a human can read at a glance.
 - Config is read **fresh on every request** from the TOML file — do not cache it
   in memory. `main.ts` injects it into `public/index.html` as
   `window.__dashboardConfig` and also exposes `/services.json`.
