@@ -1,5 +1,12 @@
 # Documentation
 
+## Index
+
+- [Configuration](#configuration)
+  - [Structure](#structure)
+  - [Icons](#icons)
+- [Navigation](#navigation)
+
 ## Configuration
 
 The config is a TOML file at `config/config.toml` (see [config.example.toml](./config.example.toml) for a full template). It is read fresh on every request — edit it and reload the page, no restart needed.
@@ -50,3 +57,18 @@ Every usable system icon:
 | `inet_search` | <img src="./public/assets/icons/system/icon_inet_search.png" width="64" alt="inet_search"> | `remoteplay` | <img src="./public/assets/icons/system/icon_remoteplay.png" width="64" alt="remoteplay"> | | |
 
 Categories don't use Simple Icons — they take a PS3 system icon matched from their name automatically (media/video/movie/tv, music/audio, photo/image, game/play, network/vpn/dns, home/iot, monitor/metrics, secur/auth, dev/code/git, stor/file/backup, productiv/doc/wiki, friend/social; anything else gets `tex_sysconf.png`). A category's `icon` field overrides the match with a bare system filename (`icon = "icon_network.png"`), or a `url:` / `cust:` picture like MaXMB's custom section pictures.
+
+## Navigation
+
+The XMB cross works with keyboard, mouse, or a gamepad. Left/right moves between categories (the top row) and items within the selected column; up/down scrolls the services. Opening a service launches its URL in a new browser tab.
+
+| Action | Keyboard | Mouse | Gamepad |
+| --- | --- | --- | --- |
+| Move up / down / left / right | Arrow keys or WASD (hold to keep moving) | Scroll wheel — Shift+wheel for left/right | D-pad or left stick |
+| Open the selected entry | Enter or X | Click the entry | ✕ Cross |
+| Back / previous column | Esc or Backspace | — | ○ Circle |
+| Jump to a category | ← / → | Click its icon | ← / → |
+| Hide the HUD (background only) | F10 (press again to bring it back) | — | — |
+| Screenshot | F12 | — | R3 |
+
+A standard gamepad (DualShock 4, DualSense, Xbox) works out of the box via the Web Gamepad API. To customize the bindings, edit the `DEFAULT_BINDS` table in `public/js/keybinds.js`.
