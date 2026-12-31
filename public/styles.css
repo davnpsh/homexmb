@@ -11,7 +11,8 @@
   --text: #f4f4f4;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #05070c; }
+/* overscroll-behavior: no pull-to-refresh / rubber-banding on touch devices */
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #05070c; }
 body { font-family: var(--ui-font); color: var(--text); user-select: none; -webkit-user-select: none;
   text-shadow: 0 1px 3px rgba(0,0,0,0.55); } /* subtle legibility shadow on TEXT only */
 img { -webkit-user-drag: none; }
@@ -651,3 +652,97 @@ img.sysicon.customicon { background: none; -webkit-mask: none; mask: none; objec
 /* Settings option icon size (MaXMB): smaller wrench icon for setting items */
 .item.item-setopt > .sysicon { scale: 0.49; }
 .item.item-setopt > .item-label { translate: calc(-55 * 100vw / 1920) 0; }
+
+/* ---------- mobile app drawer (coarse-pointer phones) ---------- */
+/* main.js switches to the drawer instead of the XMB cross when the device's
+   primary pointer is coarse and the screen is phone-sized, and marks it with
+   body.drawer-mode; the XMB cross keeps its desktop geometry untouched. */
+body.drawer-mode { touch-action: manipulation; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* the info box (date, time and the clock) takes the drawer main page's header
+   place -- the title is gone: the box stays at the right edge like on desktop,
+   wide with room inside it (its content right-aligned, the space left empty),
+   and set as far from the top as the desktop's */
+body.drawer-mode #infobox { top: calc(6.85vh + env(safe-area-inset-top));
+  pointer-events: none; transition: opacity 0.25s ease; }
+/* (a category's list brings its own header: the clock fades out behind it) */
+body.drawer-mode:has(#drawer.cat-open) #infobox { opacity: 0; }
+body.drawer-mode .ib-box { width: 58vw; height: auto; gap: 2.5vw; padding: 1vh 3.5vw 1vh 2.5vw; }
+body.drawer-mode .ib-dt { gap: 2vw; }
+body.drawer-mode .ib-date, body.drawer-mode .ib-time { font-size: clamp(13px, 3.4vh, 19px); }
+body.drawer-mode .ib-clock { width: clamp(20px, 5vh, 30px); height: clamp(20px, 5vh, 30px); margin-left: 0; }
+
+#drawer { position: fixed; inset: 0; z-index: 20; display: none; }
+body.drawer-mode #drawer { display: block; }
+/* the wave stays visible behind the list, dimmed */
+.drawer-dim { position: absolute; inset: 0; background: rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
+#drawer.cat-open .drawer-dim { opacity: 1; }
+.drawer-view { position: absolute; inset: 0; display: flex; flex-direction: column; animation: drawerIn 0.25s ease; }
+@keyframes drawerIn { from { opacity: 0; transform: translateY(1.2vh); } to { opacity: 1; transform: none; } }
+
+.drawer-head { display: flex; align-items: center; gap: 1.5vw; flex: 0 0 auto; min-height: 6vh;
+  padding: calc(1.2vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) 0.6vh calc(3vw + env(safe-area-inset-left)); }
+.drawer-catname { font-size: clamp(15px, 4vw, 22px); opacity: 0.92; letter-spacing: 0.02em;
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the back tap target: 44 px, like the platform's minimum */
+.drawer-back { display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 44px; height: 44px; margin-left: -1.5vw; cursor: pointer; }
+.drawer-back:active { opacity: 0.6; }
+.drawer-back img { height: clamp(14px, 2.4vh, 24px); width: auto; opacity: 0.85; }
+
+/* the grid: category icons, at most 3 columns (the top padding clears the
+   fixed info box above it) */
+.drawer-grid { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5vh 2vw;
+  align-content: start; justify-items: center;
+  padding: calc(18vh + env(safe-area-inset-top)) calc(3vw + env(safe-area-inset-right)) calc(3vh + env(safe-area-inset-bottom)) calc(3vw + env(safe-area-inset-left)); }
+.drawer-cell { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; max-width: 100%;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: transform 0.12s ease, opacity 0.12s ease; }
+.drawer-cell:active { transform: scale(0.93); opacity: 0.75; }
+/* the icon box is square; the shaded picture letterboxes inside it (the
+   .custwrap default), so no icon overflows its cell */
+.drawer-cell .sysicon.custwrap { width: clamp(44px, 13vw, 80px); height: clamp(44px, 13vw, 80px); }
+.drawer-cell img.sysicon.customicon.secpic { width: auto; height: clamp(44px, 13vw, 80px); max-width: 100%; }
+.drawer-cell-label { font-size: clamp(11px, 3vw, 16px); line-height: 1.25; text-align: center; max-width: 100%;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+
+/* the category's services: full-screen rows over the dimmed wave */
+.drawer-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 0.8vh calc(3vw + env(safe-area-inset-right)) calc(13vh + env(safe-area-inset-bottom)) calc(3vw + env(safe-area-inset-left)); }
+.drawer-row { display: flex; align-items: center; gap: 3.5vw; min-height: 54px; padding: 1.1vh 3vw;
+  border-radius: 1.2vh; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: background 0.15s ease; }
+.drawer-row:active { background: rgba(255,255,255,0.06); }
+.drawer-row.sel { background: rgba(255,255,255,0.09); }
+.drawer-row .item-sys { width: clamp(32px, 7vw, 52px); height: clamp(32px, 7vw, 52px); }
+.drawer-row-title { flex: 1; min-width: 0; font-size: clamp(14px, 3.6vw, 20px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawer-row.sel .drawer-row-title { font-weight: 600; animation: xmbLabelGlow 3.4s ease-in-out infinite; }
+
+/* the selected service's description, at the bottom (the list's bottom
+   padding keeps the last row clear of it) */
+.drawer-desc { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  padding: 3.5vh calc(5vw + env(safe-area-inset-right)) calc(1.8vh + env(safe-area-inset-bottom)) calc(5vw + env(safe-area-inset-left));
+  font-size: clamp(12px, 3.2vw, 17px); line-height: 1.45; opacity: 0; transform: translateY(0.8vh);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0.62) 100%); }
+.drawer-desc.show { opacity: 0.9; transform: none; }
+
+/* the side menu (color picker) as a centered glass panel instead of the
+   console's right-hand column; its items already take clicks */
+body.drawer-mode .gm-line { display: none; }
+body.drawer-mode .gamemenu::before, body.drawer-mode .gamemenu.bg::before {
+  left: 6vw; right: 6vw; top: 10vh; bottom: 10vh; width: auto;
+  background: rgba(10,12,18,0.55);
+  -webkit-mask-image: none; mask-image: none;
+  border: 1px solid rgba(255,255,255,0.22); border-radius: 2.5vh; }
+body.drawer-mode .gm-swatch-list { left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 84vw; max-height: 74vh; overflow-y: auto; pointer-events: auto;
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2vh 2.5vw; }
+body.drawer-mode .gamemenu.swatches .gm-item { height: auto; width: auto; padding: 0.6vh 0.4vw; }
+body.drawer-mode .gm-swatch { width: min(12vw, 8vh); height: min(12vw, 8vh); border-radius: 0.8vh; }
+body.drawer-mode .gm-label { font-size: clamp(11px, 2.6vh, 15px); }
+/* (:not(.swatches): the color menu carries both classes, and its items keep
+   their auto height above) */
+body.drawer-mode .gamemenu.setline:not(.swatches) .gm-lower { left: 10vw; top: auto; bottom: 16vh; pointer-events: auto; }
+body.drawer-mode .gamemenu.setline:not(.swatches) .gm-item { width: auto; height: 5.5vh; font-size: clamp(14px, 2.8vh, 20px); }

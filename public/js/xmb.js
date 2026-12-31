@@ -8,6 +8,7 @@ import {
   dimTo, drillX, esc, iconHTML, itemIcon, labelHTML,
 } from "./icons.js";
 import { watchIconShading } from "./iconstyle.js";
+import { openService } from "./api.js";
 
 export class Xmb {
   constructor(audio) {
@@ -352,7 +353,7 @@ export class Xmb {
       }
       if (!it.url) return;
       this.audio.play("enter", 0.6);
-      window.open(it.url, "_blank", "noopener,noreferrer");
+      openService(it.url);
     } else if (a === "back") {
       this._back();
     }

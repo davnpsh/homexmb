@@ -8,6 +8,7 @@ import { WaveBackground, BG_COLORS, bgColorByHex } from "./wave.js";
 import { InfoBox } from "./clock.js";
 import { Xmb } from "./xmb.js";
 import { SideMenu } from "./sidemenu.js";
+import { Drawer } from "./drawer.js";
 import { startMarquees } from "./marquee.js";
 import { iconSrc } from "./icons.js";
 import { refreshIconShading, preShadeSources } from "./iconstyle.js";
@@ -195,9 +196,34 @@ if (columns.length === 0) {
 // finishes quickly, and from then on iconHTML writes each icon pre-shaded —
 // columns show finished icons, nothing is ever seen loading.
 preShadeSources(collectIconSrcs(columns));
-xmb.setColumns(columns);
-xmb.show();
-xmb._render();
+
+// Drawer mode: a coarse primary pointer (touch is the device's main input) on
+// a phone-sized screen, in either orientation. Phones get the app drawer
+// instead of the XMB cross; tablets and touchscreen laptops keep the cross.
+// body.drawer-mode marks it for the CSS (side menu, info box, drawer).
+const DRAWER_MQ =
+  "(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)";
+const drawerMQ = matchMedia(DRAWER_MQ);
+const drawer = new Drawer(audio);
+drawer.setColumns(columns);
+
+function showXmb() {
+  xmb.setColumns(columns);
+  xmb.show();
+  xmb._render();
+}
+function applyMode() {
+  const m = drawerMQ.matches;
+  document.body.classList.toggle("drawer-mode", m);
+  if (m) {
+    xmb.root.classList.remove("show");
+    drawer.show();
+  } else {
+    showXmb();
+  }
+}
+drawerMQ.addEventListener("change", applyMode);
+applyMode();
 
 // Sync every glowing pulse on one clock, like MaXMB's main.js.
 const GLOW_ANIMS = new Set(["xmbLabelGlow", "xmbLabelGlowF", "xmbPickGlow", "iconGlowPulse", "colorGlowPulse"]);

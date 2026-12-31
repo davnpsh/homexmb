@@ -10,9 +10,26 @@ export class SideMenu {
     this.audio = audio;
     this.el = document.getElementById("sidemenu");
     this._open = false;
+    // (bound once: addEventListener would otherwise call _outsideTap with
+    // `this` = document)
+    this._onOutside = this._outsideTap.bind(this);
   }
 
   get isOpen() { return this._open; }
+
+  // (touch: there is no Escape key on a phone, so tapping outside the menu
+  // dismisses it. The menu's root is pointer-events: none, so such a tap lands
+  // on whatever is below -- block that follow-up click too, as main.js does
+  // after a drag.)
+  _outsideTap(e) {
+    if (!this._open) return;
+    if (e.target && e.target.closest && e.target.closest(".gamemenu")) return;
+    this.audio.play("back", 0.4);
+    const cb = this.onCancel;
+    this.close();
+    window.addEventListener("click", (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+    cb && cb();
+  }
 
   open(items, { title = "", sel = 0, swatches = false } = {}, onPick, onCancel) {
     this.items = items || [];
@@ -30,6 +47,8 @@ export class SideMenu {
     if (this.el.__fadeStop) { this.el.__fadeStop(); this.el.__fadeStop = null; }
     this.el.className = `gamemenu show bg${withBg ? "" : " nobg"}${swatches ? " swatches setline" : " setline"}`;
     document.body.classList.add("menu-open");
+    document.removeEventListener("pointerdown", this._onOutside, true);
+    document.addEventListener("pointerdown", this._onOutside, true);
     this._render();
   }
 
@@ -64,6 +83,7 @@ export class SideMenu {
 
   close() {
     this._open = false;
+    document.removeEventListener("pointerdown", this._onOutside, true);
     if (!this.el) return;
     const el = this.el;
     if (!el.classList.contains("show")) { document.body.classList.remove("menu-open"); el.className = "gamemenu"; el.innerHTML = ""; return; }

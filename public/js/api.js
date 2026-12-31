@@ -16,3 +16,10 @@ export function logLine() {}
 export function assetUrl(path) {
   return path;
 }
+
+// Open a service URL in a new tab. Shared by the XMB cross and the mobile app
+// drawer, so both open services the same way.
+export function openService(url) {
+  if (!url || url === "#") return;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
